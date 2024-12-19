@@ -50,6 +50,49 @@ ANNO_TOOL_PATH=snpEff
 
 ## SnpEff: configuration and custom database
 
+### New, short instructions
+
+```
+$ cd sonar/apps/cli
+$ mkdir -p data/MN908947.3
+$ cp test-data/MN908947.nextclade.gb data/MN908947.3/genes.gbk
+# This next line shouldn't be necessary but without it, snpEff will look in the conda dir for your data
+$ cp $CONDA_PREFIX/share/snpeff-5.2-1/snpEff.config .
+$ snpEff build -dataDir data -genbank -v MN908947.3 -nodownload
+Picked up _JAVA_OPTIONS: -Xms128m -Xmx4g
+00:00:00 SnpEff version SnpEff 5.2 (build 2023-09-29 06:17), by Pablo Cingolani
+00:00:00 Command: 'build'
+00:00:00 Building database for 'MN908947.3'
+00:00:00 Reading configuration file 'snpEff.config'. Genome: 'MN908947.3'
+00:00:00 Reading config file: <redacted>/snpEff.config
+00:00:00 done
+00:00:00 Chromosome: 'MN908947.3'       length: 29903
+00:00:00 Create exons from CDS (if needed):
+............00:00:00 Exons created for 12 transcripts.
+[...]
+00:00:00 Comparing Proteins...
+        Labels:
+                '+' : OK
+                '.' : Missing
+                '*' : Error
+        ++++++++++++00:00:00
+
+        Protein check:  MN908947.3      OK: 12  Not found: 0    Errors: 0       Error percentage: 0.0%
+00:00:00 Saving database
+00:00:00 Saving sequences for small chromosmes to file '<redacted>/data/MN908947.3/sequence.bin'
+00:00:00 [Optional] Reading regulation elements: GFF
+WARNING_FILE_NOT_FOUND: Cannot read optional regulation file '<redacted>/data/MN908947.3/regulation.gff', nothing done.
+00:00:00 [Optional] Reading regulation elements: BED
+00:00:00 Cannot find optional regulation dir '<redacted>/data/MN908947.3/regulation.bed/', nothing done.
+00:00:00 [Optional] Reading motifs: GFF
+WARNING_FILE_NOT_FOUND: Cannot open PWMs file <redacted>/data/MN908947.3/pwms.bin. Nothing done
+00:00:00 Done
+00:00:00 Done.
+```
+Now you should be able to use snpEff within sonar-cli.
+
+### Old instructions
+
 > [!NOTE] 
 > If a SnpEff database is not available locally, snpEff will automatically download it by default. The downloaded database will be stored within the currently activated Python environment, such as "/miniconda3/envs/sonar-cli/share/snpeff-5.2-0/data". If we prefer to keep this default behavior, you can skip this section and [proceed to the next step](#install-application)
 
