@@ -1,41 +1,105 @@
-# By API client *([Insomnia](https://insomnia.rest/download))
+# Adding a Reference Sequence
 
-Once you download and install the Insomnia API, we provide the JSON for import to the Insomnia program.
-The JSON file is located under `sonar-backend/resource/` directory. In this example we use `Insomnia_2024-04-12.json` to import to the Insomnia.
-| Example: once the JSON file is imported, it will look like the below|
-|------------------------|
-|<kbd><img src="https://github.com/rki-mf1/sonar-backend/assets/8342780/046620d1-0931-4010-9f6c-cec2613b60e9" height="300" width="600"></kbd>|
-|Click the project and then look for [gbk_import] name on the left panel, and select it. In the center panel, select the multipart tab you will find the button to browse the reference GenBank file. (highlight with yellow)|
-|<kbd><img src="https://github.com/rki-mf1/sonar-backend/assets/8342780/9c5fc4af-b37a-43ea-8043-fb65fd63a3e1" height="300" width="600"></kbd>|
-| Browse a GenBank file and click the "Send" button.|
-|<kbd><img src="https://github.com/rki-mf1/sonar-backend/assets/8342780/c4376c1e-389d-4d00-a885-6add3a63cca9" height="" width=""></kbd>|
+Before importing any genomic samples, at least one reference genome must be registered in the database. This page explains how to add reference sequences using sonar-cli or via the REST API.
 
-# By sonar-cli
-The add-ref subcommand is used to add reference genome sequences to the database. We have to provide --gb following the Genbank file.
-```
+---
+
+## Using sonar-cli (recommended)
+
+The `add-ref` subcommand uploads a GenBank file to the backend and registers all replicons (segments) defined within it.
+
+```bash
 sonar-cli add-ref --gb MN908947.3.gbk
 ```
 
-Please visit [sonar-cli](https://github.com/rki-mf1/sonar-cli/wiki) for download and installation
+You can download GenBank files directly from NCBI:
+- [How to download GenBank files from NCBI](https://ncbiinsights.ncbi.nlm.nih.gov/2017/05/08/genome-data-download-easy/)
 
-# Reference Sequences
+After adding a reference, verify it was registered:
 
-This is a collection of reference sequences that we use for testing our program, and it may require slight modifications or notes to make the sonar backend and its sonar ecosystem work.
-
-## SARS‑CoV‑2
-this step is very important, since [issues/2](https://github.com/rki-mf1/sonar-cli/issues/2), before starting the import process
-the workaround on that is we have to delete the ID 1 in the gene_segment table.
-
-To do this, login to the PostgreSQL database, and then execute the following PostgreSQL commands
+```bash
+sonar-cli list-ref
 ```
-# select database, this can be different from our example
-\c covsonar
-```
-next, execute
-```
-DELETE FROM public.gene_segment WHERE id=1;
-```
-After this, everything works 
 
-> [!NOTE]  
-> We are working to resolve this issue, apologize and thank you for your understanding
+Example output:
+```
+╒══════╤═════════════╤═══════════════╤═════════════════════════════════════════════════╕
+│   id │ accession   │ taxon         │ organism                                        │
+╞══════╪═════════════╪═══════════════╪═════════════════════════════════════════════════╡
+│    1 │ MN908947.3  │ taxon:2697049 │ Severe acute respiratory syndrome coronavirus 2 │
+╘══════╧═════════════╧═══════════════╧═════════════════════════════════════════════════╛
+```
+
+---
+
+## Single-segment vs Multi-segment references
+
+**Single-segment genomes** (e.g., SARS-CoV-2, MPOX) use a standard GenBank file with one `LOCUS` entry:
+
+```bash
+sonar-cli add-ref --gb MN908947.3.gbk      # SARS-CoV-2
+sonar-cli add-ref --gb NC_063383.1.gbk     # MPOX clade IIb
+```
+
+**Multi-segment genomes** (e.g., Influenza) are distributed across multiple GenBank files — one per segment. Provide all segment files in a single command:
+
+```bash
+# Influenza A H7N9 (8 segments)
+sonar-cli add-ref \
+  --gb CY115152.1.gbk \
+  --gb CY115153.1.gbk \
+  --gb CY115154.1.gbk \
+  --gb CY115155.1.gbk \
+  --gb CY115156.1.gbk \
+  --gb CY115157.1.gbk \
+  --gb CY115158.1.gbk \
+  --gb CY115159.1.gbk
+```
+
+The backend groups all provided replicons under a single reference entry.
+
+---
+
+## Removing a reference
+
+```bash
+sonar-cli delete-ref -r MN908947.3
+```
+
+> **Warning:** Deleting a reference also removes all samples and alignments associated with it. Use `--force` to skip the confirmation prompt.
+
+---
+
+## Reference Sequences Used for Testing
+
+The following GenBank files are included in the repository under `test-data/`:
+
+| Pathogen | Accession | File |
+|---|---|---|
+| SARS-CoV-2 | MN908947.3 | `test-data/sars-cov-2/MN908947.3.ncbi.gb` |
+| MPOX clade I | DQ011155 | `test-data/mpox/clade_I-DQ011155.gb` |
+| MPOX clade IIb | NC_063383.1 | `test-data/mpox/clade-IIb-NC_063383.1.gb` |
+| Ebola | NC_002549.1 | `test-data/ebola/NC_002549.1.gb` |
+| HIV | NC_001802.1 | `test-data/HIV/NC_001802.1.gb` |
+| RSV | AF013254 | `test-data/RSV/AF013254.gb` |
+| Human Metapneumovirus | NC_039199 | `test-data/human-metapneumovirus/NC_039199.gb` |
+| Influenza A | (multiple) | `test-data/influenza/influenza-A/` |
+| Zika | NC_035889 | `test-data/zika/NC_035889.gb` |
+| Yellow fever | AY640589.1 | `test-data/yellow-fever-virus/AY640589.1.gb` |
+| Dengue | (multiple) | `test-data/dengue/` |
+| Streptococcus pyogenes | GCA_900475035.1 | `test-data/streptococcus pyogenes/GCA_900475035.1.gb` |
+
+---
+
+## Via REST API
+
+You can also upload a reference GenBank file directly to the backend:
+
+```
+POST /api/file_uploads/import_upload/
+Content-Type: multipart/form-data
+
+file: <path/to/reference.gbk>
+```
+
+See [[API Reference]] for authentication details and full endpoint documentation.
