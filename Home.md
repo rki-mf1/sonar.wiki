@@ -57,8 +57,8 @@ See the [[Installation]] page for full setup instructions including manual insta
 | [[Sonar‐CLI Commands]] | Complete reference for all `sonar-cli` subcommands |
 | [[API Reference]] | REST API endpoint reference for developers integrating with the backend |
 | [[Sonar Performance Tuning]] | Tuning PostgreSQL, Celery, Gunicorn, Nginx, and CLI parameters |
-| [[Developer Guide]] | Setting up a development environment including pre-commit hooks |
-| [[Test Data]] | How to generate and use test datasets |
+| [[Developer Guide Note]] | Setting up a development environment including pre-commit hooks |
+| [[Regenerate test data for new database schema]] | How to generate and use test datasets |
 | [[Alignment methods]] | Overview of supported alignment tools (MAFFT, Parasail, WFA2) |
 
 ## Repository
