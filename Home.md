@@ -54,6 +54,7 @@ See the [[Installation]] page for full setup instructions including manual insta
 | [[Installation]] | Quick Docker setup, backend, and CLI installation |
 | [[Adding a Reference Sequence]] | Import GenBank reference genomes (single- and multi-segment) |
 | [[Import Samples]] | End-to-end workflow for importing genomic sequences and metadata |
+| [[Frontend]] | User guide for the web interface |
 | [[Sonar‐CLI Commands]] | Complete reference for all `sonar-cli` subcommands |
 | [[API Reference]] | REST API endpoint reference for developers integrating with the backend |
 | [[Sonar Performance Tuning]] | Tuning PostgreSQL, Celery, Gunicorn, Nginx, and CLI parameters |
