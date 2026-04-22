@@ -2,6 +2,7 @@ The table below shows the commands that can be used.
 
 | Subcommand | Purpose                                                            |
 |------------|--------------------------------------------------------------------|
+| [import-dataset](#importing-public-datasets) | Download and import public pathogen datasets (RKI, Pathoplexus). |
 | [import](#importing-genomes) | Import genome sequences and sample information into the database.   |
 | [match](#matching-genomes) | Match genome sequences and sample information within the database.  |
 | [add-ref](#adding-reference) | Add reference genome sequences to the database.                     |
@@ -56,16 +57,16 @@ sonar-cli import -r MN908947.3 --fasta covid19.fasta
 
 
 **By default**, The tool will use MAFFT as the alignment tool.
-For preferring Parasail (using method 2) or WFA2  (using method 3) as the alignment tool:
+For preferring Parasail or WFA2 as the alignment tool:
 ```sh
-#Parasail 
-sonar-cli import -r MN908947.3 --fasta covid19.fasta  --method 2 
-#WFA2
-sonar-cli import -r MN908947.3 --fasta covid19.fasta  --method 3
+# Parasail
+sonar-cli import -r MN908947.3 --fasta covid19.fasta --method parasail
+# WFA2
+sonar-cli import -r MN908947.3 --fasta covid19.fasta --method wfa
 ```
 The default behaviour creates a cache folder in the `tmp` directory. If you wish to reuse or store the cache elsewhere, specify `--cache`.
 ```sh
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --method 1 --cache cache_folder -t 2
+sonar-cli import -r MN908947.3 --fasta covid19.fasta --method mafft --cache cache_folder -t 2
 ```
 The advantage of having a cache folder is that it allows a process to resume from where it was stopped without processing the samples already stored in the cache. However, if you want to replace the existing samples in the cache, use the command `--no-skip`.
 ```sh
@@ -77,9 +78,20 @@ More examples;
 ```
 --no-upload           don't upload processed sample to sonar-backend
 --no-skip             use '--no-skip' to not skip samples already existing in the database (default: (skip))
+--skip-nx             exclude mutations containing N or X from being imported
+--debug               save additional debug files to the cache directory
+--must-pass-paranoid  abort import if any sequence fails the paranoid verification test
+--no-progress         suppress progress bars during import
 # for example
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --method 1 --cache cache_folder --update -t 2 --no-upload --no-skip   
+sonar-cli import -r MN908947.3 --fasta covid19.fasta --method mafft --cache cache_folder --no-skip -t 2 --no-upload
 ```  
+
+### Import from Nextclade output
+
+If you have already run [Nextclade](https://docs.nextstrain.org/projects/nextclade/en/stable/) externally, you can provide the JSON output directly:
+```sh
+sonar-cli import -r MN908947.3 --nextclade-json nextclade.json --tsv meta.tsv --auto-link
+```
 
 ## Property Import
 
@@ -287,28 +299,31 @@ sonar-cli match -r MN908947.3 --anno-impact HIGH  --profile C24503T --count
 please see [Variant annotation details](https://pcingola.github.io/SnpEff/snpeff/inputoutput/#eff-field-vcf-output-files) for a list of effects
 
 > [!Important]  
-> 📌: Currently, we support lineage query of SARS-CoV-2 based on Pango nomenclature (https://cov-lineages.org/resources/pangolin.html), and the corresponding sub-lineages can be included when querying specific lineages by using `--with-sublineages`.
+> 📌: Currently, we support lineage query of SARS-CoV-2 based on Pango nomenclature (https://cov-lineages.org/resources/pangolin.html), and the corresponding sub-lineages can be included when querying specific lineages by using `--with-sublineage`.
 > ```sh
-> # query genomes in carrying "Erik" (S:E484K) mutation and NOT classified as B.1.1.7
-> sonar-cli match -r MN908947.3 --profile S:E484K --lineage ^B.1.1.7 
-> # query genomes in carrying "Erik" (S:E484K) mutation and classified as B.1.1.7 or any sub-lineage of B.1.1.7
+> # query genomes carrying "Erik" (S:E484K) mutation and NOT classified as B.1.1.7
+> sonar-cli match -r MN908947.3 --profile S:E484K --lineage ^B.1.1.7
+> # query genomes carrying "Erik" (S:E484K) mutation and classified as B.1.1.7 or any sub-lineage of B.1.1.7
 > sonar-cli match -r MN908947.3 --profile S:E484K --lineage B.1.1.7 --with-sublineage
 > ```
 
 Modify output format:
 | option             | description                                                            |
 |--------------------|------------------------------------------------------------------------|
-| --count            | count matching genomes only                                            |
-| --format {csv,tsv} | output format (default: tsv) |
-| --out-cols *(col_names)* | define columns to show (works only for tsv or csv output format)                         |
-| -o *(file_name)*          | write the results to the specified file instead of displaying them on the screen          |
+| `--count`            | count matching genomes only                                            |
+| `--format {csv,tsv,vcf}` | output format (default: `tsv`; `vcf` outputs variant call format) |
+| `--out-cols COL ...` | define columns to show (works only for tsv or csv output format; space-separated) |
+| `--ex-anno`          | exclude annotation columns from output |
+| `-o FILE`            | write the results to the specified file instead of displaying them on the screen |
+| `--sample STR ...`   | limit results to specific sample IDs |
+| `--sample-file FILE` | limit results to sample IDs listed in a file (one per line) |
 
-By default, the command returns every property to the output file if a user needs to export only some particular column. We can use `--out-column` tag to include only a specific property/column.
+By default, the command returns every property to the output file if a user needs to export only some particular columns. We can use `--out-cols` to include only specific properties/columns.
 
 For Example:
 ```sh
-# column name separated by comma
-sonar-cli match -r MN908947.3 --COLLECTION_DATE 2022-06-01  -o test.tsv --out-column NUC_PROFILE,AA_PROFILE,COLLECTION_DATE
+# column names space-separated
+sonar-cli match -r MN908947.3 --COLLECTION_DATE 2022-06-01 -o test.tsv --out-cols NUC_PROFILE AA_PROFILE COLLECTION_DATE
 ```
 Export to CSV/TSV file
 ```sh
@@ -389,13 +404,15 @@ The required arguments are listed below when we use `add-prop` command
 * `--name`, name of sample property
 * `--descr`, description of the new property
 * `--dtype`, data type of the new property (see table above)
+* `--default` _(optional)_, default value for the property
+* `--subject` _(optional)_, attach to `sample` (default) or `variant`
 
 Example Commands:
 ```sh
-#
 sonar-cli add-prop --name test-prop --descr "hello world" --dtype value_varchar
-#
-sonar-cli add-prop-name AGE --dtype value_integer --descr "age information"
+sonar-cli add-prop --name AGE --dtype value_integer --descr "age information"
+# with a default value
+sonar-cli add-prop --name genome_completeness --dtype value_varchar --descr "Genome completeness" --default "unknown"
 ```
 
 Example Output:
@@ -417,7 +434,7 @@ Property added successfully
 > 📌: Property names must start with a letter and may only contain letters, numbers and underscores.
 
 > [!CAUTION]
-> 📌: **sample** is a reserved keyword that cannot be used as a property name.
+> 📌: **name** is a reserved keyword that cannot be used as a property name.
 
 # Deleting Property
 The `delete-prop` subcommand is used to delete properties in the database.
@@ -430,7 +447,7 @@ Example Output:
 Do you really want to delete this property? [YES/no]: YES
 Property deleted successfully
 ```
-**🧐Note: you can include the `--force` option with the command to skip user confirmation.**
+**Note: you can include the `--force` option with the command to skip user confirmation.**
 
 # Deleting Sample
 The `delete-sample` is used to delete sample and associated information from the database.
@@ -444,7 +461,52 @@ Example Output:
 Are you sure you want to perform this action? [YES/NO]: YES
 1 of 1 samples found and deleted.
 ```
-**🧐Note: you can include the `--force` option with the command to skip user confirmation.**
+**Note: you can include the `--force` option with the command to skip user confirmation.**
+
+# Deleting Sequence
+
+The `delete-sequence` subcommand removes sequences and their associated variant data from the database. Unlike `delete-sample`, it removes the sequence alignment data while preserving the sample record.
+
+User provides sequence accession(s) using `--sequence` or from a file using `--sequence-file` (one accession per line).
+```sh
+sonar-cli delete-sequence --sequence SEQ-001 SEQ-002
+sonar-cli delete-sequence --sequence-file sequences_to_remove.txt --force
+```
+Example Output:
+```console
+Are you sure you want to perform this action? [YES/NO]: YES
+2 of 2 sequences found and deleted.
+```
+**Note: you can include the `--force` option with the command to skip user confirmation.**
+
+# Import Lineage
+
+The `import-lineage` subcommand uploads lineage classification data into the database. This enables lineage-based queries (e.g. `--lineage`) in the `match` command.
+
+```sh
+# Import latest SARS-CoV-2 lineage data (downloaded automatically)
+sonar-cli import-lineage -p SARS-CoV-2
+
+# Import from a local lineage file
+sonar-cli import-lineage -p SARS-CoV-2 --lineage lineages.json
+
+# Import for RSV
+sonar-cli import-lineage -p RSV
+```
+
+| Argument | Short | Description |
+|---|---|---|
+| `--pathogen STR` | `-p` | Pathogen to import lineage for: `SARS-CoV-2`, `Influenza`, `RSV` (default: `SARS-CoV-2`) |
+| `--lineage FILE` | `-l` | Path to a local lineage file; if omitted, the latest file is downloaded automatically |
+| `-o FILE` | | Write lineage output to a file instead of the database |
+
+# Info
+
+The `info` subcommand displays information and statistics about the connected database, such as the number of samples, sequences, references, and properties currently stored.
+
+```sh
+sonar-cli info
+```
 
 # Tasks
 
@@ -549,4 +611,272 @@ Status: Completed
 |                                    | 'updated': '2024-05-21 20:32:00', |
 |                                    | 'success': True,                  |
 +------------------------------------+-----------------------------------+
+```
+
+---
+
+# Importing Public Datasets
+
+The `import-dataset` command downloads sequences and metadata from public sources and imports them into Sonar in one step, without needing to manually download files.
+
+**Supported sources:**
+
+| Source | `--source` value | Available pathogens |
+|---|---|---|
+| Robert Koch Institute (Germany) | `rki` | `sars-cov-2` (data from [Zenodo](https://doi.org/10.5281/zenodo.19594501)) |
+| Pathoplexus | `pathoplexus` | `sars-cov-2`, `rsv-a`, `rsv-b`, `mpox`, `hmpv`, `marburg`, `measles`, `ebola-zaire`, `ebola-sudan`, `west-nile` |
+
+**Usage:**
+
+```sh
+sonar-cli import-dataset --source SOURCE --pathogen PATHOGEN -r REFERENCE [options]
+```
+
+**Arguments:**
+
+| Flag | Short | Description |
+|---|---|---|
+| `--source STR` | `-s` | Data source: `rki` or `pathoplexus` (required) |
+| `--pathogen STR` | `-p` | Pathogen name (required) |
+| `--reference STR` | `-r` | Reference accession already in the database (required) |
+| `--sample-size INT` | | Number of samples to import; omit for all |
+| `--method STR` | | Alignment method: `mafft` (default), `parasail`, `wfa` |
+| `--cache DIR` | | Cache directory for downloaded data |
+| `--auto-link` | | Auto-link column names to database properties |
+| `--auto-anno` | | Enable SnpEff variant annotation |
+| `--download-only` | | Download and preprocess only, skip database import |
+| `--no-progress` | | Suppress progress bars |
+| `-t INT` | | Number of parallel threads |
+
+**Examples:**
+
+```sh
+# Import all SARS-CoV-2 sequences from RKI
+sonar-cli import-dataset --source rki --pathogen sars-cov-2 -r MN908947.3
+
+# Import 1000 random SARS-CoV-2 samples with cache
+sonar-cli import-dataset --source rki --pathogen sars-cov-2 -r MN908947.3 \
+  --sample-size 1000 --cache ./my_cache
+
+# Import 12 HMPV samples from Pathoplexus with annotation and 4 threads
+sonar-cli import-dataset --source pathoplexus --pathogen hmpv -r NC_039199 \
+  --sample-size 12 --cache ./patho_cache --auto-link --auto-anno -t 4
+
+# Download MPOX data only (do not import into database)
+sonar-cli import-dataset --source pathoplexus --pathogen mpox -r NC_063383.1 \
+  --sample-size 20 --cache ./mpox_cache --download-only
+```
+
+> [!TIP]
+> Use `sonar-cli import-dataset -h` to see all available arguments.
+
+---
+
+# Use Cases
+
+The following examples cover common real-world workflows.
+
+---
+
+## Use Case 1: Full First-Time Setup Pipeline
+
+Add a reference genome, set up required properties, then import sequences with metadata and variant annotation.
+
+```sh
+# 1. Add SARS-CoV-2 reference genome
+sonar-cli add-ref --gb MN908947.3.gb
+
+# 2. Add properties that are not in the database yet
+sonar-cli add-prop --name collection_date --dtype value_date --descr "Date sample was collected"
+sonar-cli add-prop --name lineage --dtype value_varchar --descr "Pango lineage"
+sonar-cli add-prop --name sequencing_tech --dtype value_varchar --descr "Sequencing technology"
+
+# 3. Import lineage data to enable lineage-based queries
+sonar-cli import-lineage -p SARS-CoV-2
+
+# 4. Import sequences and metadata with annotation enabled
+sonar-cli import -r MN908947.3 \
+  --fasta sequences.fasta \
+  --tsv metadata.tsv \
+  --auto-link \
+  --auto-anno \
+  --cols name=ID \
+  --cache ./cache \
+  -t 8
+```
+
+---
+
+## Use Case 2: Resume an Interrupted Import
+
+If a large import was stopped (e.g. due to network timeout), resume from the cache without reprocessing already-completed samples.
+
+```sh
+# Re-run with the same cache directory — already-processed samples are skipped automatically
+sonar-cli import -r MN908947.3 \
+  --fasta large_sequences.fasta \
+  --tsv metadata.tsv \
+  --auto-link \
+  --cols name=ID \
+  --cache ./cache \
+  -t 8
+```
+
+To force reprocessing of all samples (overwrite existing cache and database entries):
+```sh
+sonar-cli import -r MN908947.3 --fasta large_sequences.fasta --cache ./cache --no-skip -t 8
+```
+
+---
+
+## Use Case 3: Surveillance — Track a Variant of Concern
+
+Query all samples carrying the key mutations of a specific variant, optionally restricting to a lineage and a time window.
+
+```sh
+# All samples with Omicron spike mutations S:K417N AND S:N501Y collected in 2022
+sonar-cli match -r MN908947.3 \
+  --profile S:K417N S:N501Y \
+  --COLLECTION_DATE 2022-01-01:2022-12-31 \
+  --count
+
+# All samples classified as BA.2 or any sub-lineage, exported to TSV
+sonar-cli match -r MN908947.3 \
+  --lineage BA.2 \
+  --with-sublineage \
+  --format tsv \
+  -o BA2_samples.tsv
+```
+
+---
+
+## Use Case 4: Filter by Annotation Effect
+
+Find samples with high-impact mutations (e.g. stop-gain or frameshift) in a specific gene.
+
+```sh
+# Count samples with any HIGH-impact mutation
+sonar-cli match -r MN908947.3 --anno-impact HIGH --count
+
+# List samples with a stop_gained mutation and export to CSV
+sonar-cli match -r MN908947.3 \
+  --anno-impact HIGH \
+  --anno-type stop_gained \
+  --format csv \
+  -o stop_gained_samples.csv
+
+# HIGH-impact mutations in samples older than 50 years
+sonar-cli match -r MN908947.3 --anno-impact HIGH --AGE ">50" --count
+```
+
+---
+
+## Use Case 5: Export a Custom Subset of Columns
+
+Export only the columns needed for a downstream analysis tool.
+
+```sh
+sonar-cli match -r MN908947.3 \
+  --COLLECTION_DATE 2022-01-01:2022-06-30 \
+  --lineage BA.1 \
+  --with-sublineage \
+  --out-cols sample NUC_PROFILE AA_PROFILE COLLECTION_DATE lineage \
+  --format tsv \
+  -o omicron_BA1_H1_2022.tsv
+```
+
+---
+
+## Use Case 6: Import Only Metadata (No Sequences)
+
+Update or add sample metadata without re-running alignment — useful after receiving new lab data.
+
+```sh
+sonar-cli import -r MN908947.3 \
+  --tsv updated_metadata.tsv \
+  --cols sample=SAMPLE_ID collection_date=DATE sequencing_tech=PLATFORM \
+  --no-upload
+```
+
+> [!NOTE]
+> `--no-upload` prevents uploading to the backend while still processing the metadata file locally.
+
+---
+
+## Use Case 7: Query Samples by Multiple Property Filters
+
+Combine property filters to narrow down a cohort.
+
+```sh
+# Samples from patients aged 18–65, collected in 2023, sequenced on Illumina
+sonar-cli match -r MN908947.3 \
+  --AGE ">=18" "<=65" \
+  --COLLECTION_DATE 2023-01-01:2023-12-31 \
+  --SEQUENCING_TECH "%Illumina%" \
+  --count
+
+# Samples of length between 29000 and 29903 bp, excluding lineage B.1.1.7
+sonar-cli match -r MN908947.3 \
+  --LENGTH 29000:29903 \
+  --lineage ^B.1.1.7
+```
+
+---
+
+## Use Case 8: Import Public Data and Monitor Job
+
+Import RSV-A samples from Pathoplexus and monitor the backend processing job.
+
+```sh
+# Import 500 RSV-A samples with annotation
+sonar-cli import-dataset \
+  --source pathoplexus \
+  --pathogen rsv-a \
+  -r AF013254 \
+  --sample-size 500 \
+  --auto-link --auto-anno \
+  --cols name=ID \
+  --cache ./rsv_cache \
+  -t 4
+# The import command will print a Job ID at the end, e.g.:
+# Job ID: cli_87321632-5e33-4768-83b6-42815ffc0f8a
+
+# Monitor the job every 10 seconds until completion
+sonar-cli tasks --jobid cli_87321632-5e33-4768-83b6-42815ffc0f8a background --interval 10
+```
+
+---
+
+## Use Case 9: Clean Up — Delete Samples from a List
+
+Remove a batch of samples whose IDs are stored in a file.
+
+```sh
+# goodbye.txt contains one sample ID per line
+sonar-cli delete-sample --sample-file goodbye.txt --force
+```
+
+To interactively confirm before deletion:
+```sh
+sonar-cli delete-sample --sample-file goodbye.txt
+```
+
+---
+
+## Use Case 10: Verify Database Contents After Import
+
+After an import, confirm what was stored and check job statuses.
+
+```sh
+# Show database stats (sample count, references, etc.)
+sonar-cli info
+
+# List all references currently in the database
+sonar-cli list-ref
+
+# List all queryable properties
+sonar-cli list-prop
+
+# Check all recent import jobs
+sonar-cli tasks --list-jobs
 ```
