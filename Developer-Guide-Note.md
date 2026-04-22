@@ -1,89 +1,121 @@
-We write everything down on this page related to the development, hoping it will be helpful or provide guidance.
+# Developer Guide
 
-🎏: ⚠️It is not the final version⚠️
+This page covers everything needed to set up a development environment for Sonar and contribute to the codebase.
 
-# Note 
+---
 
-## sonar-cli structure.
+## Setting up Pre-commit Hooks
 
-* `sonar.py`:  the entry point for the program (python argument parser)
-* `utils.py`: sonarUtils class used to perform operations of the tool (serving as controller)
-* `align.py`: related to alignment tasks (e.g., MAFFT, EMBOSS Stretcher, Parasail)
-* `basic.py`:  basic utility functions or fundamental components used in the program.
-* `config.py`: configuration settings and parameters for the program.
-* `cache.py`: deals with caching data (e.g., generate files, import data)
-* `dbm.py`: interact (database operations) with a database management system.
-* `logging.py`: manages logging instance (displays the recording of events and activities within the program)
-* `utils_1.py`: additional utility functions
+Sonar uses [pre-commit](https://pre-commit.com/) to enforce code quality automatically before each commit. The configuration is in `.pre-commit-config.yaml` at the repository root.
 
+**Install pre-commit:**
 
-## Cache Directory
-```
-anno/ -->  use to keep annotated files.
-- TQwOA.ann.tsv 
-- VmYw.ann.tsv
+```bash
+pip install pre-commit
+# or via conda:
+conda install -c conda-forge pre-commit
 ```
 
-```
-error/ --> store information related to failed samples.
-- D6181.error.original_sam.fa --> original sequence file
-- D6181.error.restored_sam.fa --> restored sequence file
-- D6181.error.var --> called variant file
+**Install the hooks into the local git repository:**
+
+```bash
+cd sonar/
+pre-commit install
 ```
 
-```
-ref/ --> Keep a reference file and its source
-- MN908947.3.seq
-- MN908947.3.lift
-- MN908947.3.lcds
-- 1.tt
+**Run all hooks manually against all files (useful for initial setup):**
 
+```bash
+pre-commit run --all-files
 ```
 
-```
-samples/ --> store information (in dictionary format) that will 
-be used during alignment, annotation, and import processes for each sample.
-- MTE4Zg.sample 
-- WRkZQ.sample
+**Configured hooks:**
 
-data example in dictionary 
-{ "name": name, "sampleid": sampleid,
-"refmol": refmol,  # from molecule table, moleculd accession
-"refmolid": refmolid,  # from molecule table, moleculd id
- "source_acc": source_acc, "sourceid": sourceid,
-"translationid": translation_id, "algnid": algnid,
-"header": header, "seqhash": seqhash,
-"seq_file": seqfile,"mafft_seqfile": mafft_seqfile,
-"vcffile": vcffile,
-"anno_vcf_file": anno_vcf_file,
-"anno_tsv_file": anno_tsv_file,
-"ref_file": reffile,
-"tt_file": ttfile, "algn_file": algnfile,
-"var_file": varfile,
-"lift_file": liftfile,
-"cds_file": cdsfile, "properties": properties,
-        }
+| Hook | Source | Purpose |
+|---|---|---|
+| `check-added-large-files` | pre-commit-hooks | Blocks files > 5 MB from being committed |
+| `check-yaml` | pre-commit-hooks | Validates YAML syntax |
+| `end-of-file-fixer` | pre-commit-hooks | Ensures files end with a newline |
+| `trailing-whitespace` | pre-commit-hooks | Removes trailing whitespace |
+| `zimports` | sqlalchemyorg/zimports | Sorts and organises Python imports (backend only) |
+| `black` | psf/black | Opinionated Python code formatter (backend only) |
+| `yamlfmt` | google/yamlfmt | Formats YAML files |
+| `flake8` | pycqa/flake8 | Lints Python code (CLI only, using `apps/cli/.flake8`) |
+
+**Skip a hook for a single commit (use sparingly):**
+
+```bash
+SKIP=black git commit -m "your message"
 ```
 
-```
-seq/ --> Keep an original sequence.
-- M2QyNg.seq
-- ZGIzNw.seq
-```
+---
+
+## sonar-cli Structure
+
+| File | Purpose |
+|---|---|
+| `sonar.py` | Entry point and argument parser |
+| `utils.py` | `sonarUtils` controller class — main business logic |
+| `align.py` | Alignment tasks (MAFFT, Parasail, WFA2) |
+| `basic.py` | Basic utility and helper functions |
+| `config.py` | Configuration settings and environment variable loading |
+| `cache.py` | Cache management (generate files, import data) |
+| `logging.py` | Logging configuration |
+| `dataset_import/` | Modules for downloading from RKI and Pathoplexus |
+
+---
+
+## Cache Directory Structure
+
+The import cache directory (`--cache`) stores intermediate files:
 
 ```
-var/ --> Keep a variant file.
-- DA2OGNh.var
-- TY4Yzd.var
+cache/
+├── anno/          # Annotated variant files from SnpEff
+│   ├── TQwOA.ann.tsv
+│   └── VmYw.ann.tsv
+├── error/         # Failed sample files for debugging
+│   ├── D6181.error.original_sam.fa  # Original sequence
+│   ├── D6181.error.restored_sam.fa  # Restored sequence
+│   └── D6181.error.var              # Called variants
+├── ref/           # Reference genome data
+│   ├── MN908947.3.seq
+│   ├── MN908947.3.lift
+│   ├── MN908947.3.lcds
+│   └── 1.tt
+├── samples/       # Per-sample metadata dictionaries
+│   ├── MTE4Zg.sample
+│   └── WRkZQ.sample
+├── seq/           # Original sequences
+│   ├── M2QyNg.seq
+│   └── ZGIzNw.seq
+└── var/           # Variant files
+    ├── DA2OGNh.var
+    └── TY4Yzd.var
 ```
 
-## Pytest 
+Each `.sample` file is a serialised dictionary containing paths to all associated files and metadata for that sample.
 
-```
+---
+
+## Running Tests
+
+**sonar-cli tests:**
+
+```bash
+cd apps/cli
 poetry run pytest --cov -n 2 --cache-clear --dist loadgroup -rfeP -x tests/
 ```
 
-# TodoList
-- [ ] Support slurm cluster? 
-- [ ] scaling the alignment process (e.g., Ray libs)
+**sonar-backend tests:**
+
+```bash
+cd apps/backend
+# Start the test Docker environment first
+docker compose -f compose.yml up --build -d
+poetry run pytest --cov -x tests/
+```
+
+The backend integration tests use a pre-built PostgreSQL dump from `apps/backend/conf/initdb-test/`.
+
 
