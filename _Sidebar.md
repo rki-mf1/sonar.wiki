@@ -4,6 +4,7 @@
 - [Installation](Installation)
 - [Adding a Reference Sequence](Adding-a-Reference-Sequence)
 - [Importing Samples](Import-samples)
+- [Frontend](Frontend)
 
 ## Usage
 - [Sonar-CLI Commands](Sonar‐CLI-Commands)
