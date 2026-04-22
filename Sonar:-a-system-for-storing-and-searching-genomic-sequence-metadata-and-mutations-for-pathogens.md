@@ -1,1 +1,0 @@
-# Sonar: a system for storing and searching genomic sequence metadata and mutations for pathogens
