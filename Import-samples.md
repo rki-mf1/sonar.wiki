@@ -15,7 +15,7 @@ The import process consists of two stages:
 FASTA + TSV/CSV
       │
       ▼
- sonar-cli import
+ sonar-cli sample import
   ├── Hash check (skip existing)
   ├── Alignment (MAFFT / Parasail / WFA2)
   ├── Variant calling → .var file
@@ -38,7 +38,7 @@ FASTA + TSV/CSV
 ### Basic import (fasta and metadata must be provided together)
 
 ```bash
-sonar-cli import -r MN908947.3 --fasta covid19.fasta  --tsv covid19.meta.tsv --cols name=ID
+sonar-cli sample import -r MN908947.3 --fasta covid19.fasta  --tsv covid19.meta.tsv --cols name=ID
 ```
 
 **name** is the column in the TSV file that contains the sample name (must be unique). The sample name is used to check if the sample already exists in the database and can be used for auto-linking properties.
@@ -48,7 +48,7 @@ sonar-cli import -r MN908947.3 --fasta covid19.fasta  --tsv covid19.meta.tsv --c
 Map the metadata column names to database property names using `--cols`:
 
 ```bash
-sonar-cli import -r MN908947.3 \
+sonar-cli sample import -r MN908947.3 \
   --fasta covid19.fasta \
   --tsv covid19.meta.tsv \
   --cols name=ID sequencing_tech=SEQUENCING_METHOD \
@@ -58,7 +58,7 @@ sonar-cli import -r MN908947.3 \
 Use `--auto-link` to link columns automatically when column names match property names exactly:
 
 ```bash
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --tsv covid19.meta.tsv --auto-link
+sonar-cli sample import -r MN908947.3 --fasta covid19.fasta --tsv covid19.meta.tsv --auto-link
 ```
 
 ### Alignment methods
@@ -72,7 +72,7 @@ Sonar supports three alignment tools. Select with `--method`:
 
 ```bash
 # Use WFA2 with 4 threads and a persistent cache directory
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --method wfa -t 4 --cache ./my_cache
+sonar-cli sample import -r MN908947.3 --fasta covid19.fasta --method wfa -t 4 --cache ./my_cache
 ```
 
 ### Caching
@@ -80,13 +80,13 @@ sonar-cli import -r MN908947.3 --fasta covid19.fasta --method wfa -t 4 --cache .
 A cache directory stores intermediate results so interrupted imports can resume:
 
 ```bash
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --cache ./my_cache -t 4
+sonar-cli sample import -r MN908947.3 --fasta covid19.fasta --cache ./my_cache -t 4
 ```
 
 By default, samples already in the database or cache are skipped. Use `--no-skip` to reprocess them:
 
 ```bash
-sonar-cli import -r MN908947.3 --fasta covid19.fasta --cache ./my_cache --no-skip
+sonar-cli sample import -r MN908947.3 --fasta covid19.fasta --cache ./my_cache --no-skip
 ```
 
 ### Enable variant annotation
@@ -94,7 +94,7 @@ sonar-cli import -r MN908947.3 --fasta covid19.fasta --cache ./my_cache --no-ski
 Use `--auto-anno` to run SnpEff annotation automatically during import:
 
 ```bash
-sonar-cli import -r MN908947.3 \
+sonar-cli sample import -r MN908947.3 \
   --fasta covid19.fasta \
   --tsv covid19.meta.tsv \
   --cache cache_folder/ \
@@ -151,13 +151,13 @@ After uploading, the backend processes data asynchronously. Track the job status
 
 ```bash
 # List all jobs
-sonar-cli tasks --list-jobs
+sonar-cli task list
 
 # Check a specific job
-sonar-cli tasks --jobid cli_ebea849a-15c6-4686-8431-244f1cfa5a77
+sonar-cli task show --jobid cli_ebea849a-15c6-4686-8431-244f1cfa5a77
 
 # Poll periodically in the background
-sonar-cli tasks --jobid cli_ebea849a-15c6-4686-8431-244f1cfa5a77 background --interval 5
+sonar-cli task watch --jobid cli_ebea849a-15c6-4686-8431-244f1cfa5a77 --interval 5
 ```
 
 ---
@@ -167,7 +167,7 @@ sonar-cli tasks --jobid cli_ebea849a-15c6-4686-8431-244f1cfa5a77 background --in
 Metadata/properties can be imported without FASTA files:
 
 ```bash
-sonar-cli import -r MN908947.3 \
+sonar-cli sample import -r MN908947.3 \
   --tsv covid19.meta.tsv \
   --cols name=ID sequencing_tech=SEQUENCING_METHOD \
          zip_code=DL.POSTAL_CODE collection_date=DATE_OF_SAMPLING \
@@ -178,9 +178,9 @@ sonar-cli import -r MN908947.3 \
 
 ---
 
-## Import public datasets (`import-dataset`)
+## Import public datasets (`dataset import`)
 
-The `import-dataset` command downloads sequences and metadata directly from public data sources and imports them into Sonar in one step. The command can be used together with `import` arguments for more control over the import process (e.g. alignment method, caching, annotation).
+The `dataset import` command downloads sequences and metadata directly from public data sources and imports them into Sonar in one step. The command can be used together with `sample import` arguments for more control over the import process (e.g. alignment method, caching, annotation).
 
 **Supported sources:**
 
@@ -193,13 +193,13 @@ The `import-dataset` command downloads sequences and metadata directly from publ
 
 ```bash
 # Import all SARS-CoV-2 sequences from RKI
-sonar-cli import-dataset \
+sonar-cli dataset import \
   --source rki \
   --pathogen sars-cov-2 \
   -r MN908947.3
 
 # Import 1000 random samples from RKI with a cache directory
-sonar-cli import-dataset \
+sonar-cli dataset import \
   --source rki \
   --pathogen sars-cov-2 \
   -r MN908947.3 \
@@ -207,7 +207,7 @@ sonar-cli import-dataset \
   --cache ./my_cache
 
 # Import 12 HMPV samples from Pathoplexus with auto-annotation, 4 threads
-sonar-cli import-dataset \
+sonar-cli dataset import \
   --source pathoplexus \
   --pathogen hmpv \
   -r NC_039199 \
@@ -218,7 +218,7 @@ sonar-cli import-dataset \
   -t 4
 
 # Download only (do not import into database)
-sonar-cli import-dataset \
+sonar-cli dataset import \
   --source pathoplexus \
   --pathogen mpox \
   -r NC_063383.1 \

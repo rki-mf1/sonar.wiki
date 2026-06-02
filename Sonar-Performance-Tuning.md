@@ -28,10 +28,10 @@ Configuration is set in the `sonar-cli.config` file (or via environment variable
 
 **Parallelism:**
 
-The `-t / --threads` argument to `sonar-cli import` controls the number of parallel workers for alignment, variant calling, and annotation. Set it to the number of available CPU cores:
+The `-t / --threads` argument to `sonar-cli sample import` controls the number of parallel workers for alignment, variant calling, and annotation. Set it to the number of available CPU cores:
 
 ```bash
-sonar-cli import -r MN908947.3 --fasta input.fasta -t 8
+sonar-cli sample import -r MN908947.3 --fasta input.fasta -t 8
 ```
 
 **Java heap for SnpEff:**

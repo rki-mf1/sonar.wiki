@@ -6,10 +6,10 @@ Before importing any genomic samples, at least one reference genome must be regi
 
 ## Using sonar-cli (recommended)
 
-The `add-ref` subcommand uploads a GenBank file to the backend and registers all replicons (segments) defined within it.
+The `reference add` command uploads a GenBank file to the backend and registers all replicons (segments) defined within it.
 
 ```bash
-sonar-cli add-ref --gb MN908947.3.gbk
+sonar-cli reference add --genbank MN908947.3.gbk
 ```
 
 You can download GenBank files directly from NCBI:
@@ -18,7 +18,7 @@ You can download GenBank files directly from NCBI:
 After adding a reference, verify it was registered:
 
 ```bash
-sonar-cli list-ref
+sonar-cli reference list
 ```
 
 Example output:
@@ -37,23 +37,23 @@ Example output:
 **Single-segment genomes** (e.g., SARS-CoV-2, MPOX) use a standard GenBank file with one `LOCUS` entry:
 
 ```bash
-sonar-cli add-ref --gb MN908947.3.gbk      # SARS-CoV-2
-sonar-cli add-ref --gb NC_063383.1.gbk     # MPOX clade IIb
+sonar-cli reference add --genbank MN908947.3.gbk      # SARS-CoV-2
+sonar-cli reference add --genbank NC_063383.1.gbk     # MPOX clade IIb
 ```
 
 **Multi-segment genomes** (e.g., Influenza) are distributed across multiple GenBank files — one per segment. Provide all segment files in a single command:
 
 ```bash
 # Influenza A H7N9 (8 segments)
-sonar-cli add-ref \
-  --gb CY115152.1.gbk \
-  --gb CY115153.1.gbk \
-  --gb CY115154.1.gbk \
-  --gb CY115155.1.gbk \
-  --gb CY115156.1.gbk \
-  --gb CY115157.1.gbk \
-  --gb CY115158.1.gbk \
-  --gb CY115159.1.gbk
+sonar-cli reference add --genbank \
+  CY115152.1.gbk \
+  CY115153.1.gbk \
+  CY115154.1.gbk \
+  CY115155.1.gbk \
+  CY115156.1.gbk \
+  CY115157.1.gbk \
+  CY115158.1.gbk \
+  CY115159.1.gbk
 ```
 
 The backend groups all provided replicons under a single reference entry.
@@ -63,7 +63,7 @@ The backend groups all provided replicons under a single reference entry.
 ## Removing a reference
 
 ```bash
-sonar-cli delete-ref -r MN908947.3
+sonar-cli reference delete -r MN908947.3
 ```
 
 > **Warning:** Deleting a reference also removes all samples and alignments associated with it. Use `--force` to skip the confirmation prompt.
