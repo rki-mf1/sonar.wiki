@@ -37,6 +37,7 @@ sonar-cli <subject> <verb> -h
 | [`sample delete`](#deleting-samples-and-sequences) | Delete samples. |
 | [`sequence delete`](#deleting-samples-and-sequences) | Delete sequences while preserving sample records. |
 | [`dataset import`](#dataset-import) | Download and import public pathogen datasets. |
+| [`lineage list`](#lineage-import) | Please provide a list of the lineages that we currently support. |
 | [`lineage import`](#lineage-import) | Import lineage classification data. |
 | [`task list`](#tasks) | List backend jobs. |
 | [`task show`](#tasks) | Show one backend job. |
@@ -376,6 +377,30 @@ sonar-cli dataset import \
 ```
 
 # Lineage Import
+
+To check the current lineage we support, you can use the command `sonar-cli lineage list`
+
+```
+╒═════════════╤═════════════════════════════════════════════════╕
+│ Pathogen    │ Full Name                                       │
+╞═════════════╪═════════════════════════════════════════════════╡
+│ SARS-CoV-2  │ Severe Acute Respiratory Syndrome Coronavirus 2 │
+├─────────────┼─────────────────────────────────────────────────┤
+│ RSV-A       │ Respiratory Syncytial Virus A                   │
+├─────────────┼─────────────────────────────────────────────────┤
+│ RSV-B       │ Respiratory Syncytial Virus B                   │
+├─────────────┼─────────────────────────────────────────────────┤
+│ flu-H3N2    │ Influenza A H3N2                                │
+├─────────────┼─────────────────────────────────────────────────┤
+│ flu-H1N1pdm │ Influenza A H1N1                                │
+├─────────────┼─────────────────────────────────────────────────┤
+│ flu-Bvic    │ Influenza B Victoria                            │
+├─────────────┼─────────────────────────────────────────────────┤
+│ flu-Byam    │ Influenza B Yamagata                            │
+├─────────────┼─────────────────────────────────────────────────┤
+│ mpox        │ Mpox (Monkeypox)                                │
+╘═════════════╧═════════════════════════════════════════════════╛
+```
 
 `lineage import` imports lineage classification data. It does not accept `--db`.
 
